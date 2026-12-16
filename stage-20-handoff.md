@@ -9,6 +9,12 @@
 > Hardware Gate 1 remaining items: printer session open (no printer yet);
 > counter checklist pending. No tag. Nothing older below is the frozen binary
 > — the history is kept only as the re-freeze log.
+>
+> Push state: the pre-squash tip `5ffe1d5` (the frozen binary above) is
+> code-identical to the current squashed `main` root `fa41ea7` (pushed to
+> GitHub `gordonTintin/POSApp`; `git diff --stat archive/pre-push main --
+> src/ tests/ schema.sql CMakeLists.txt` is empty). This TIP STATE block is
+> re-frozen after the Stage 26.1/26.2 commits.
 
 ## Stage 25 DPI / resolution calibration + dashboard overflow (re-freeze)
 
