@@ -96,10 +96,26 @@ Function list collected from `src/ui/pages/dashboard_page.cpp` (573 lines) on
 
 The "cannot see the sale numbers of money" complaint maps to: hero money KPIs
 **are** pinned and visible (Stage 25 probe confirms at all sizes); the money
-inside the scroll region is the Recent-sales Total column. The revisit decision
-(recorded, not built): **pin the totals row or move the day's total above the
-recent-sales list** — plus optionally add the profit KPI (data read exists).
-Await review of this list before building.
+inside the scroll region is the Recent-sales Total column.
+
+### Revisit decision — REVIEWED AND FINAL (2026-12-17, next prompt builds this)
+
+Scope: a **small UI-only commit** on the same gates as 26.1/26.2.
+
+1. **Pin the day's money numbers above the scroll.** Move the day's Total above
+   the recent-sales list as a **one-line pinned strip**: `Today: KSh X · N sales
+   · avg KSh Y`. Keep the hero KPI strip pinned exactly as it is. Do **not** pin
+   the Recent-sales table rows — the strip is the answer; the table can scroll.
+2. **Add the profit KPI to the hero strip.** The `profit_summary` read already
+   exists (confirmed in the assessment) — it is the one KPI whose data is
+   already there and the one a shop owner asks for. If the strip becomes five
+   KPIs, the probe at **1280×720 and 1024×720** decides whether it fits or
+   wraps: **if it wraps, use four KPIs and put profit in the pinned day strip.**
+3. **Category rollup stays deferred** — named, not built; it is a repository
+   read (item 11). Do not add the repository method in this pass.
+4. **Everything else stays as is** — the 14-day graph, tender mix, best days,
+   top sellers, low stock, and as-of footer are for a later dashboard pass, not
+   this prompt.
 
 ## Deferred list (unchanged)
 

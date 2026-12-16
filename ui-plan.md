@@ -4,6 +4,20 @@ Status at the close-out commit: light SaaS direction landed in `src/ui/` over
 six sub-stages (`850cc09`, `50896f4`, `332fecc`, `e72d7c8`, `514299a`,
 `78691e9`), followed by the date-boundary test fix.
 
+## 26.2b — remaining KSh inputs (named follow-up, not yet built)
+
+The KSh major-unit boundary (26.2) covers Checkout (discount, tendered), the
+Customers page (credit limit, payment, reversal). These money inputs **still
+take raw cents** and are a separate UI-boundary pass, deliberately not bundled:
+
+- `money_forms.cpp`: payment / expense / reminder "Amount (cents)".
+- `supplier_bills_page.cpp`: "Total (cents)" / "amount (cents)".
+
+Same `ui::major_to_cents` boundary and parse rules, per-path App guards, and
+their own tests (the payment/expense/bill paths each have coverage). A reader
+who opens Payments and sees "Amount (cents)" while Checkout says KSh: this is
+scoped, not half-done.
+
 ## 26.1 TODO — dead setting
 
 `default_tax_bps` is seeded, whitelisted and validated but consumed nowhere in
