@@ -3,18 +3,26 @@
 > **TIP STATE (read this first).** Tip: `40da09d` (Stage 26.2), over
 > `c674f12` (Stage 26.1), over `0836c32` (docs moves), over the squashed root
 > `fa41ea7`. Debug + Release **33/33**, 0 warnings both configs. Frozen
-> binary under test: **Debug `b328f68e5b7e0f0dffff00a862b8e3454a46555239b43c09542cd3a5d27026ba`**
+> binary under test: **Debug `d59ac3f5759158b87cfe0ca0c6d3ebf11a47c716df8d7fe3d4b37a40763367bd`**
 > / **Release `2af4fd3842635a441325ef4fe9422ed8fc65d75292b6441c608ffbaffc42ea5a`**.
 > Hardware Gate 1 remaining items: printer session open (no printer yet);
 > counter checklist pending. No tag. Nothing older below is the frozen binary
 > — the history is kept only as the re-freeze log.
 >
-> Push state: `main` is three commits ahead of `origin/main` (`0836c32` docs,
-> `c674f12` Stage 26.1, `40da09d` Stage 26.2) — pushed from the shop's next
-> push session, not from this build stage. The pre-squash tip `5ffe1d5`
-> remains code-identical to the squashed root `fa41ea7` (`git diff --stat
-> archive/pre-push main -- src/ tests/ schema.sql CMakeLists.txt` is empty
-> except the 26.x UI changes listed below).
+> Push state: `main` is pushed to `origin/main` (github.com/gordonTintin/POSApp)
+> as of 2026-12-17 — all commits up to this tip are public. No tag: v1.0.0
+> stays deferred for the Stage 26.5 tax arc per `release-criteria.md`. The
+> pre-squash tip `5ffe1d5` remains code-identical to the squashed root
+> `fa41ea7` (`git diff --stat archive/pre-push main -- src/ tests/ schema.sql
+> CMakeLists.txt` is empty except the 26.x UI changes listed below).
+>
+> Note (frozen Debug hash): the first frozen record of this tip listed Debug
+> `b328f68e…26ba`; that binary was linked before the stale CWD
+> `pos_ui.lib`/`pos_core.lib` purge (same class as the LNK1168 rule — a build
+> environment silently feeding the output). The correct final Debug binary is
+> `d59ac3f5…367bd` (Release unchanged at `2af4fd38…42ea5a`); the full gate
+> suite (33/33 ×2, console probe, layout probe, type-ahead probe) was re-run
+> on the final binaries.
 
 ## Stage 26.1 / 26.2 UI rebuild (re-freeze)
 
@@ -27,7 +35,7 @@ Stage 26.2 frozen binary (tip `40da09d`):
 
 | Config | SHA-256 |
 |---|---|
-| Debug `pos_app.exe` | b328f68e5b7e0f0dffff00a862b8e3454a46555239b43c09542cd3a5d27026ba |
+| Debug `pos_app.exe` | d59ac3f5759158b87cfe0ca0c6d3ebf11a47c716df8d7fe3d4b37a40763367bd |
 | Release `pos_app.exe` | 2af4fd3842635a441325ef4fe9422ed8fc65d75292b6441c608ffbaffc42ea5a |
 
 Probe: five sizes × two scales — every page reachable, `##page_content`

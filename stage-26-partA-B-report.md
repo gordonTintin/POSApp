@@ -14,7 +14,7 @@
 | Console probe | clean — zero "conflicting ID" / "Programmer error" lines |
 | Layout probe (5 sizes × 2 scales) | all pages reachable, `##page_content` ScrollMax.y = 0, modals inside viewport at 1280×720 / 1280×800 both scales |
 | Type-ahead probe | green (below) |
-| Frozen hashes | Debug `b328f68e5b7e0f0dffff00a862b8e3454a46555239b43c09542cd3a5d27026ba` / Release `2af4fd3842635a441325ef4fe9422ed8fc65d75292b6441c608ffbaffc42ea5a` (in `stage-20-handoff.md` TIP STATE + `hardware-session-runsheet.md`) |
+| Frozen hashes (final, post stale-lib purge) | Debug `d59ac3f5759158b87cfe0ca0c6d3ebf11a47c716df8d7fe3d4b37a40763367bd` / Release `2af4fd3842635a441325ef4fe9422ed8fc65d75292b6441c608ffbaffc42ea5a` (in `stage-20-handoff.md` TIP STATE + `hardware-session-runsheet.md`). The initially recorded Debug `b328f68e…26ba` was linked before the stale CWD-lib purge — see the note below. |
 
 **Build-process note (important for future sessions):** the probe harness links `pos_ui.lib` from the CWD, and two stale in-repo `.lib` copies (from the 12-15 build) were silently linked by the first probe runs — the first "layout OK" results measured the *pre-26.1* binary. The stale CWD libs were deleted; every gate above was re-run and is valid only against the final binaries. Keep `out/build/probe` builds pointed at the config libs, and treat any `*.lib`/`*.obj` at the repo root as throwaways to delete.
 

@@ -12,7 +12,7 @@ printer session; it is the document that must name the binary under test.
 | Config | Release |
 | Hash (SHA-256) | `2af4fd3842635a441325ef4fe9422ed8fc65d75292b6441c608ffbaffc42ea5a` |
 | File | `out/build/x64-release/pos_app.exe` |
-| Debug hash (same commit) | `b328f68e5b7e0f0dffff00a862b8e3454a46555239b43c09542cd3a5d27026ba` |
+| Debug hash (same commit) | `d59ac3f5759158b87cfe0ca0c6d3ebf11a47c716df8d7fe3d4b37a40763367bd` |
 | Superseded | `047C3773...B2FC2` (pre-theme), `eea0915d...7433b` (Stage 21), `d3ea193d...f957` (Stage 22), `24c1b1a4...5a28` (Stage 23), `e8fc2e79...1bc2` (Stage 24), `ba41da40...ed0e` (Stage 25) - **do not test** |
 
 Rule from `ui-implementation-gates.md`: **never test an unfrozen tree.** If a
