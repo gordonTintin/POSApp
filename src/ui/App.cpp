@@ -651,11 +651,17 @@ bool App::can_complete_sale() const {
         // not silently do nothing for it, so treat it as "no cash cover".
         return false;
     }
-    const std::int64_t discount = std::max<std::int64_t>(0, parse_i64(discount_buf_));
+    // Stage 26.2: money inputs are KSh major units at the UI boundary; the
+    // stored unit stays integer minor units. A malformed input must not pass
+    // the guard (complete_sale refuses it with a message).
+    const auto disc = ui::major_to_cents(discount_buf_);
+    if (!disc) return false;
+    const std::int64_t discount = std::max<std::int64_t>(0, *disc);
     const Totals totals = compute_totals(cart_, discount, nullptr);
     if (tender_index_ == 0) {
         // CASH needs the tendered amount to cover the total.
-        return parse_i64(tendered_buf_) >= totals.grand;
+        const auto tend = ui::major_to_cents(tendered_buf_);
+        return tend && *tend >= totals.grand;
     }
     // Card / mobile: exact tender, no change.
     return true;
@@ -1189,11 +1195,93 @@ void App::add_to_cart(const pos::core::Product& p) {
     checkout_message_ = "Added " + p.name;
 }
 
+// Stage 26.2: the refusal message mapping (see App.h). Every known repository
+// refusal becomes a cashier-readable sentence; the raw string goes to the
+// console log only, never to the UI. Unknown exceptions get the generic
+// sentence.
+std::string App::friendly_refusal(const std::string& raw,
+                                  std::int64_t tendered_minor,
+                                  const Totals& totals) {
+    std::fprintf(stderr, "POS: checkout refusal: %s\n", raw.c_str());
+    // Money in the messages uses the shop's currency label, read through the
+    // same single read path as the receipts (ShopSettings, Stage 18a).
+    pos::settings::ShopSettings shop(settings_repo_);
+    const std::string sym = shop.currency_label();
+    const auto money = [&sym](std::int64_t cents) {
+        return pos::core::format_money(cents, sym);
+    };
+    if (raw.rfind("record_sale: insufficient cash tendered", 0) == 0) {
+        const std::int64_t shortfall = totals.grand - tendered_minor;
+        return "Tendered " + money(tendered_minor) +
+               " — total " + money(totals.grand) +
+               " — short " + money(shortfall < 0 ? 0 : shortfall) +
+               ". The sale was not recorded.";
+    }
+    if (raw.find("insufficient stock for") != std::string::npos) {
+        const std::string sku = raw.substr(raw.find("for ") + 4);
+        std::string name = sku;
+        for (const auto& l : cart_)
+            if (l.sku == sku) { name = l.name; break; }
+        return "Insufficient stock for " + name +
+               " — the sale was not recorded. Check the stock in Inventory.";
+    }
+    if (raw.find("credit limit exceeded") != std::string::npos) {
+        std::string name = "the customer";
+        if (charge_customer_index_ > 0 &&
+            charge_customer_index_ <= static_cast<int>(customer_rows_.size()))
+            name = customer_rows_[charge_customer_index_ - 1].name;
+        return "Credit limit exceeded for " + name +
+               " — a manager must approve this credit sale.";
+    }
+    if (raw.find("customer is inactive") != std::string::npos) {
+        std::string name = "the customer";
+        if (charge_customer_index_ > 0 &&
+            charge_customer_index_ <= static_cast<int>(customer_rows_.size()))
+            name = customer_rows_[charge_customer_index_ - 1].name;
+        return name + " is inactive — the sale was not recorded.";
+    }
+    if (raw.find("product not found or inactive") != std::string::npos)
+        return "This product is inactive — the sale was not recorded.";
+    if (raw.find("customer has no outstanding balance") != std::string::npos)
+        return "The account has no outstanding balance to pay down.";
+    if (raw.find("payment exceeds the balance") != std::string::npos)
+        return "The payment exceeds the account balance.";
+    if (raw.find("a reversal reason is required") != std::string::npos)
+        return "A reason is required to reverse a payment.";
+    return "Could not complete the sale — the sale was not recorded.";
+}
+
+// Stage 26.2: the type-ahead filter (see App.h). Display-only: it reads the
+// in-memory stock cache that refresh_stock() fills (the same cache the
+// quick-pick tiles use) — no repository call, no new read path.
+std::vector<pos::db::ProductStock> App::checkout_typeahead(const std::string& query) const {
+    std::vector<pos::db::ProductStock> out;
+    if (query.empty()) return out;
+    for (const auto& r : stock_rows_) {
+        if (!r.product.is_active) continue;
+        if (ui::contains_ci(r.product.name, query) ||
+            ui::contains_ci(r.product.sku, query) ||
+            ui::contains_ci(r.product.barcode, query))
+            out.push_back(r);
+        if (out.size() >= 8) break;  // a short list, not the whole catalog
+    }
+    return out;
+}
+
 void App::complete_sale() {
     if (!current_user_ || cart_.empty()) return;
 
     std::vector<std::int64_t> line_totals;
-    const std::int64_t discount = std::max<std::int64_t>(0, parse_i64(discount_buf_));
+    // Stage 26.2: the discount is a KSh major-unit input; a malformed value is
+    // refused here with a cashier-readable message (never a silent 0).
+    const auto disc = ui::major_to_cents(discount_buf_);
+    if (!disc) {
+        checkout_error_ = true;
+        checkout_message_ =
+            "Enter the discount as KSh with up to two decimals, e.g. 5.50.";
+        return;
+    }
+    const std::int64_t discount = std::max<std::int64_t>(0, *disc);
     const Totals totals = compute_totals(cart_, discount, &line_totals);
 
     pos::db::SaleInput in;
@@ -1203,7 +1291,21 @@ void App::complete_sale() {
     const bool on_account = tender_index_ == kTenderOnAccount;
     in.tender_type    = on_account ? "CASH" : kTenders[tender_index_];
     in.discount_total = discount;
-    in.tendered_amount = (tender_index_ == 0) ? parse_i64(tendered_buf_) : 0;
+    std::int64_t tendered_minor = 0;
+    if (tender_index_ == 0) {
+        // CASH: the tendered amount is a KSh major-unit input; a malformed
+        // value is refused before it can reach the repository.
+        const auto tend = ui::major_to_cents(tendered_buf_);
+        if (!tend) {
+            checkout_error_ = true;
+            checkout_message_ =
+                "Enter the amount tendered as KSh with up to two decimals, "
+                "e.g. 5.50.";
+            return;
+        }
+        tendered_minor = *tend;
+    }
+    in.tendered_amount = tendered_minor;
     if (on_account) {
         if (charge_customer_index_ <= 0 ||
             charge_customer_index_ > static_cast<int>(customer_rows_.size())) {
@@ -1314,7 +1416,9 @@ void App::complete_sale() {
         stock_dirty_ = dash_dirty_ = sales_dirty_ = true;
     } catch (const std::exception& ex) {
         checkout_error_ = true;
-        checkout_message_ = ex.what();
+        // Stage 26.2: known refusals become cashier-readable sentences; the raw
+        // repository string is logged, never shown.
+        checkout_message_ = friendly_refusal(ex.what(), tendered_minor, totals);
     }
 }
 
@@ -2196,7 +2300,7 @@ void App::open_edit_customer(std::int64_t customer_id) {
         copy_buf(cust_phone_, sizeof cust_phone_, c.phone);
         copy_buf(cust_notes_, sizeof cust_notes_, c.notes);
         copy_buf(cust_limit_buf_, sizeof cust_limit_buf_,
-                 std::to_string(c.credit_limit_cents));
+                 ui::cents_to_major(c.credit_limit_cents));
         return;
     }
 }
@@ -2207,7 +2311,16 @@ void App::save_customer() {
     in.name               = trim(cust_name_);
     in.phone              = trim(cust_phone_);
     in.notes              = trim(cust_notes_);
-    in.credit_limit_cents = parse_i64(cust_limit_buf_);
+    // Stage 26.2: the credit limit is a KSh major-unit input (0 = no credit).
+    const auto limit = ui::major_to_cents(cust_limit_buf_);
+    if (!limit) {
+        customers_error_ = true;
+        customers_message_ =
+            "Enter the credit limit as KSh with up to two decimals, e.g. 5.50 "
+            "(0 = no credit).";
+        return;
+    }
+    in.credit_limit_cents = *limit;
     try {
         if (customer_form_id_ == 0) {
             const std::int64_t id = customers_repo_.create(current_user_->id, in);
@@ -2228,9 +2341,22 @@ void App::save_customer() {
 
 void App::record_customer_payment() {
     if (!current_user_ || customer_selected_id_ <= 0) return;
+    // Stage 26.2: the payment amount is a KSh major-unit input. A malformed
+    // value is refused here; an amount above the balance is clamped to it so
+    // the repository's "payment exceeds the balance" refusal never reaches the
+    // cashier raw.
+    const auto amount = ui::major_to_cents(cust_pay_amount_);
+    if (!amount || *amount <= 0) {
+        customers_error_ = true;
+        customers_message_ =
+            "Enter the payment amount as KSh with up to two decimals, e.g. 5.50.";
+        return;
+    }
+    std::int64_t minor = *amount;
+    if (minor > customer_balance_cents_) minor = customer_balance_cents_;
     try {
         customers_repo_.record_payment(current_user_->id, customer_selected_id_,
-                                       parse_i64(cust_pay_amount_),
+                                       minor,
                                        pos::db::kPaymentMethods[cust_pay_method_index_],
                                        trim(cust_pay_ref_));
         customers_message_ = "Payment recorded against the account.";
@@ -2247,9 +2373,18 @@ void App::record_customer_payment() {
 
 void App::reverse_customer_payment() {
     if (!current_user_ || cust_reverse_ledger_id_ <= 0) return;
+    // Stage 26.2: the reversal amount is a KSh major-unit input.
+    const auto rev = ui::major_to_cents(cust_reverse_amount_);
+    if (!rev || *rev <= 0) {
+        customers_error_ = true;
+        customers_message_ =
+            "Enter the reversal amount as KSh with up to two decimals, e.g. 5.50.";
+        return;
+    }
+    const std::int64_t reverse_minor = *rev;
     try {
         customers_repo_.reverse_payment(current_user_->id, cust_reverse_ledger_id_,
-                                        parse_i64(cust_reverse_amount_),
+                                        reverse_minor,
                                         trim(cust_reverse_reason_));
         customers_message_ = "Customer payment reversed.";
         customers_error_ = false;

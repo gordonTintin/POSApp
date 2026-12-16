@@ -4,8 +4,8 @@
 // picker and the cart; right column = the totals card, tender and the
 // prominent "Complete sale" CTA, plus the receipt preview after a sale.
 // All money math stays in App (compute_totals / complete_sale); this file only
-// renders state and forwards presses. Currency is integer cents; quantities are
-// whole units.
+// renders state and forwards presses. Money inputs are KSh major units at the
+// UI boundary (5.50 -> 550 stored minor units); quantities are whole units.
 #include "ui/App.h"
 
 #include <algorithm>
@@ -39,13 +39,24 @@ std::string vat_total_label(const std::vector<CartLine>& cart) {
 void draw_checkout_page(App& app) {
     using namespace ui;
 
+    // Stage 26.2: keep the in-memory stock cache fresh for the type-ahead and
+    // the quick-pick fallback. The same existing read the Inventory page uses,
+    // triggered once per navigation via the dirty flag — never per keystroke.
+    if (app.stock_dirty_) app.refresh_stock();
+
+    // Stage 26.2: the discount input is KSh major units; a malformed value
+    // shows as 0 in the preview (complete_sale refuses it with a message).
+    const auto disc_preview = ui::major_to_cents(app.discount_buf_);
     const App::Totals totals =
-        App::compute_totals(app.cart_, std::max<std::int64_t>(0, App::parse_i64(app.discount_buf_)));
+        App::compute_totals(app.cart_,
+                            disc_preview ? std::max<std::int64_t>(0, *disc_preview) : 0);
     // Display-only change preview for CASH; complete_sale() recomputes it
-    // authoritatively from the repository. Integer cents.
+    // authoritatively from the repository. Integer minor units.
     std::int64_t preview_change = 0;
     if (app.tender_index_ == 0) {
-        const std::int64_t tendered = std::max<std::int64_t>(0, App::parse_i64(app.tendered_buf_));
+        const auto tend_preview = ui::major_to_cents(app.tendered_buf_);
+        const std::int64_t tendered =
+            tend_preview ? std::max<std::int64_t>(0, *tend_preview) : 0;
         preview_change = std::max<std::int64_t>(0, tendered - totals.grand);
     }
 
@@ -105,6 +116,41 @@ void draw_checkout_page(App& app) {
         } else if (app.checkout_error_ &&
                    app.checkout_message_.find("No product matches") != std::string::npos) {
             empty_state("No product found", app.checkout_message_.c_str());
+        }
+
+        // Stage 26.2: cached type-ahead under the MANUAL search box. Per
+        // keystroke it filters the in-memory stock cache (zero repository
+        // calls; the same cache the quick-pick tiles use). Selecting a row
+        // goes through the existing add_to_cart path. The barcode field above
+        // keeps its own focus and Enter terminator — type-ahead never touches
+        // it, so the scanner flow is unchanged. An empty query hides the list
+        // (it is recomputed every frame, so it clears with the query).
+        {
+            const std::string q = ui::trim_copy(app.search_buf_);
+            if (!q.empty()) {
+                const std::vector<pos::db::ProductStock> matches =
+                    app.checkout_typeahead(q);
+                if (!matches.empty()) {
+                    ImGui::Spacing();
+                    ImGui::PushStyleColor(ImGuiCol_Text, tok::text_dim);
+                    ImGui::Text("Type-ahead — click one to add:");
+                    ImGui::PopStyleColor();
+                    ImGui::BeginChild("##typeahead", ImVec2(0.0f, tok::pane_picker_h), true);
+                    for (const auto& r : matches) {
+                        ImGui::PushID(static_cast<int>(r.product.id));
+                        char price_buf[32];
+                        char label[256];
+                        std::snprintf(label, sizeof label, "%s   [%s]   %s   ·  stock %lld",
+                                      r.product.name.c_str(), r.product.sku.c_str(),
+                                      money_buf(price_buf, r.product.selling_price_cents),
+                                      static_cast<long long>(r.quantity_on_hand));
+                        if (ImGui::Selectable(label, false, ImGuiSelectableFlags_NoAutoClosePopups))
+                            app.add_to_cart(r.product);
+                        ImGui::PopID();
+                    }
+                    ImGui::EndChild();
+                }
+            }
         }
 
         // ---- Quick pick (Stage 23-5) -------------------------------------
@@ -277,10 +323,18 @@ void draw_checkout_page(App& app) {
         ImGui::Indent(tok::space_lg);
 
         ImGui::PushStyleColor(ImGuiCol_Text, tok::text_dim);
-        ImGui::TextUnformatted("Discount (cents)");
+        ImGui::TextUnformatted("Discount (KSh)");
         ImGui::PopStyleColor();
         ImGui::SetNextItemWidth(160.0f);
-        ImGui::InputText("##discount", app.discount_buf_, sizeof app.discount_buf_);
+        ImGui::InputTextWithHint("##discount", "KSh, e.g. 5.50",
+                                 app.discount_buf_, sizeof app.discount_buf_);
+        // Stage 26.2: per-field clear (the cart's Clear cart covers the cart only).
+        ImGui::SameLine();
+        if (ImGui::Button("##clear_discount")) {
+            app.discount_buf_[0] = '0';
+            app.discount_buf_[1] = '\0';
+        }
+        ImGui::SetItemTooltip("Clear the discount");
 
         char amount_buf[32];
         ImGui::Spacing();
@@ -329,10 +383,15 @@ void draw_checkout_page(App& app) {
         if (app.tender_index_ == 0) {
             ImGui::Spacing();
             ImGui::PushStyleColor(ImGuiCol_Text, tok::text_dim);
-            ImGui::TextUnformatted("Tendered (cents)");
+            ImGui::TextUnformatted("Tendered (KSh)");
             ImGui::PopStyleColor();
             ImGui::SetNextItemWidth(-1.0f);
-            ImGui::InputText("##tendered", app.tendered_buf_, sizeof app.tendered_buf_);
+            ImGui::InputTextWithHint("##tendered", "KSh, e.g. 5.50",
+                                     app.tendered_buf_, sizeof app.tendered_buf_);
+            // Stage 26.2: per-field clear (the cart's Clear cart covers the cart only).
+            ImGui::SameLine();
+            if (ImGui::Button("##clear_tendered")) app.tendered_buf_[0] = '\0';
+            ImGui::SetItemTooltip("Clear the tendered amount");
         } else {
             app.tendered_buf_[0] = '\0';
         }
@@ -378,11 +437,15 @@ void draw_checkout_page(App& app) {
         if (ImGui::Button("Clear cart")) {
             app.cart_.clear();
             app.search_results_.clear();
+            app.search_buf_[0] = '\0';  // Stage 26.2: drop the type-ahead query too
             app.discount_buf_[0] = '0';
             app.discount_buf_[1] = '\0';
             app.receipt_text_.clear();
             app.clear_post_sale();
         }
+        // Stage 26.2: the button is disabled while the cart is empty — say so.
+        ImGui::SetItemTooltip("Clear the cart, search, discount and receipt preview "
+                              "(disabled while the cart is empty)");
         ImGui::EndDisabled();
 
         if (!app.checkout_message_.empty()) {

@@ -13,9 +13,12 @@
 // Monetary/quantity maths, authorization and all Transaction / audit_logs /
 // sync_queue writes live in the repositories and App actions — never here.
 
+#include <clocale>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -215,6 +218,83 @@ inline std::string trim_copy(const char* s) {
                             out.back() == '\r' || out.back() == '\n'))
         out.pop_back();
     return out;
+}
+
+// Stage 26.2: KSh major-unit input -> stored integer minor units, at the UI
+// boundary only (the stored unit is int64_t minor units, unchanged).
+// Parse rules (tested in the report): optional whitespace, then digits with at
+// most ONE decimal point and AT MOST two decimals; empty parses as 0; anything
+// else (non-digit, negative, two decimal points, 3+ decimals) is nullopt —
+// 5.555 is rejected, never truncated. Rounding happens only here; every number
+// downstream of this function is integer minor units.
+inline std::optional<std::int64_t> major_to_cents(const char* s) {
+    const std::string t = trim_copy(s);
+    if (t.empty()) return std::int64_t{0};
+    const auto kMax = std::numeric_limits<std::int64_t>::max();
+    std::int64_t units = 0;
+    int frac = 0;    // the parsed decimal digits as a base-10 number, 0..99
+    int n_frac = 0;  // how many decimal digits were parsed, 0..2
+    bool seen_frac = false;
+    for (const char c : t) {
+        if (c == '.') {
+            if (seen_frac) return std::nullopt;  // one decimal point at most
+            seen_frac = true;
+            continue;
+        }
+        if (c < '0' || c > '9') return std::nullopt;  // rejects '-', letters, ...
+        const std::int64_t d = static_cast<std::int64_t>(c - '0');
+        if (seen_frac) {
+            if (n_frac >= 2) return std::nullopt;  // no silent truncation
+            frac = frac * 10 + static_cast<int>(d);
+            ++n_frac;
+        } else {
+            // Guard so units*100 can never overflow: units is capped at kMax/100.
+            if (units > (kMax / 100 - d) / 10) return std::nullopt;
+            units = units * 10 + d;
+        }
+    }
+    // One parsed decimal digit is tenths ("5.5" -> 50 hundredths); two are
+    // hundredths ("5.05" -> 5). n_frac keeps the leading zero honest.
+    const std::int64_t hundredths =
+        (n_frac == 1) ? static_cast<std::int64_t>(frac) * 10
+                      : static_cast<std::int64_t>(frac);
+    return units * 100 + hundredths;
+}
+
+// Stage 26.2: the display half of the same boundary. Minor units -> KSh major
+// string with two decimals trimmed to the needed precision (1234 -> "12.34",
+// 1230 -> "12.3", 1200 -> "12"). Used to prefill money inputs from stored
+// values. Negative/zero magnitudes are formatted without a sign for zero.
+inline std::string cents_to_major(std::int64_t cents) {
+    if (cents < 0) return {};
+    const unsigned long long v = static_cast<unsigned long long>(cents);
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%llu.%d%d",
+                  static_cast<unsigned long long>(v / 100),
+                  static_cast<int>((v % 100) / 10),
+                  static_cast<int>(v % 10));
+    std::string s(buf);
+    // Trim trailing zeros: "12.30" -> "12.3", "12.00" -> "12".
+    while (!s.empty() && s.back() == '0' && s.find('.') != std::string::npos)
+        s.pop_back();
+    while (!s.empty() && s.back() == '.') s.pop_back();
+    return s;
+}
+
+// Case-insensitive substring test for the display-side type-ahead filter
+// (ASCII; tolower via C locale is the established convention here).
+inline bool contains_ci(const std::string& hay, const std::string& needle) {
+    if (needle.empty()) return true;
+    if (hay.size() < needle.size()) return false;
+    for (std::size_t i = 0; i + needle.size() <= hay.size(); ++i) {
+        bool ok = true;
+        for (std::size_t j = 0; j < needle.size(); ++j) {
+            if (std::tolower(static_cast<unsigned char>(hay[i + j])) !=
+                std::tolower(static_cast<unsigned char>(needle[j]))) { ok = false; break; }
+        }
+        if (ok) return true;
+    }
+    return false;
 }
 
 // One-line success/error message; no-op for empty text.

@@ -93,7 +93,7 @@ void draw_customers_page(App& app) {
             ImGui::SetNextItemWidth(160.0f);
             ImGui::InputTextWithHint("Phone", "optional", app.cust_phone_, sizeof app.cust_phone_);
             ImGui::SetNextItemWidth(160.0f);
-            ImGui::InputTextWithHint("Credit limit (cents)", "0 = no credit",
+            ImGui::InputTextWithHint("Credit limit (KSh)", "0 = no credit",
                                      app.cust_limit_buf_, sizeof app.cust_limit_buf_);
             ImGui::PushStyleColor(ImGuiCol_Text, tok::text_dim);
             ImGui::TextUnformatted("0 = no credit: this customer cannot charge to account.");
@@ -137,7 +137,7 @@ void draw_customers_page(App& app) {
 
         // Record a payment (the cash really is received at the till).
         ImGui::SetNextItemWidth(160.0f);
-        ImGui::InputTextWithHint("##cust_pay", "amount (cents)", app.cust_pay_amount_,
+        ImGui::InputTextWithHint("##cust_pay", "amount (KSh)", app.cust_pay_amount_,
                                  sizeof app.cust_pay_amount_);
         ImGui::SameLine();
         ImGui::SetNextItemWidth(160.0f);
@@ -187,7 +187,7 @@ void draw_customers_page(App& app) {
                     app.cust_reverse_ledger_id_ = l.id;
                     const std::int64_t remaining = -l.amount_cents - l.reversed_cents;
                     std::snprintf(app.cust_reverse_amount_, sizeof app.cust_reverse_amount_,
-                                  "%lld", static_cast<long long>(remaining));
+                                  "%s", ui::cents_to_major(remaining).c_str());
                 }
                 ImGui::EndDisabled();
                 ImGui::PopID();

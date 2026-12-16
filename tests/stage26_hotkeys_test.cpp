@@ -139,7 +139,7 @@ int main() {
         {
             const auto before = sale_count(db);
             app.test_set_cart({line(coffee, 750)});
-            app.test_set_tender(0, "500");   // total 750, tendered 500
+            app.test_set_tender(0, "5");      // total 750 minor; tendered KSh 5.00 = 500 minor < 750
             check(!app.test_can_complete_sale(),
                   "the tender guard refuses tender below the total (button and F1 agree)");
             app.test_dispatch_hotkey(true, false);

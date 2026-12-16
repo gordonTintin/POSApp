@@ -216,6 +216,15 @@ public:
         if (export_btn) *export_btn = last_export_rect_max_;
     }
     bool test_can_complete_sale() const { return can_complete_sale(); }
+    // Stage 26.2 type-ahead probe hooks: drive the manual search buffer and the
+    // type-ahead filter headlessly (the filter itself is public).
+    void test_set_search(const char* s) {
+        std::snprintf(search_buf_, sizeof search_buf_, "%s", s);
+    }
+    std::vector<pos::db::ProductStock> test_typeahead(const std::string& query) const {
+        return checkout_typeahead(query);
+    }
+    void test_add_to_cart(const pos::core::Product& p) { add_to_cart(p); }
     std::size_t test_cart_size() const { return cart_.size(); }
     std::int64_t test_print_count() const { return print_attempts_; }
     const std::string& test_print_message() const { return print_message_; }
@@ -653,7 +662,19 @@ private:
     void refresh_catalog_lookups();
     void submit_code(const std::string& raw);
     void add_to_cart(const pos::core::Product& p);
+    // Stage 26.2: per-keystroke type-ahead over the in-memory stock cache
+    // (the same stock_rows_ the quick-pick tiles use) — zero repository calls.
+    // Returns the matching rows, capped, for a display-only filter shown under
+    // the manual search box. The barcode field / scanner terminator are
+    // untouched; this only reads the cache.
+    std::vector<pos::db::ProductStock> checkout_typeahead(const std::string& query) const;
     void complete_sale();
+    // Stage 26.2: turns the known record_sale / customer_repository refusal
+    // strings into cashier-readable sentences. The raw string is kept for the
+    // console log only; it never reaches the UI verbatim.
+    std::string friendly_refusal(const std::string& raw,
+                                 std::int64_t tendered_minor,
+                                 const Totals& totals);
     void refresh_stock();
     bool apply_adjustment();   // true when the write landed, false otherwise
     void refresh_dashboard();
