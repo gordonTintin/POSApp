@@ -23,6 +23,17 @@ namespace {
 const char* const kTenders[] = {"CASH", "CARD", "MOBILE_MONEY", "On account"};
 constexpr int kTenderOnAccount = 3;
 
+// Stage 26.1: the totals' tax row is labelled with the cart's own rate. A
+// single-rate cart shows that rate ("Zero-rated" / "VAT 16%"); a mixed cart
+// shows the generic "VAT" (each cart line carries its own label).
+std::string vat_total_label(const std::vector<CartLine>& cart) {
+    if (cart.empty()) return "VAT";
+    const std::int64_t first = cart.front().tax_rate_bps;
+    for (const auto& l : cart)
+        if (l.tax_rate_bps != first) return "VAT";
+    return ui::tax_label(first);
+}
+
 } // namespace
 
 void draw_checkout_page(App& app) {
@@ -208,7 +219,9 @@ void draw_checkout_page(App& app) {
                         ImGui::PopStyleColor();
                     }
                     ImGui::PushStyleColor(ImGuiCol_Text, tok::text_dim);
-                    ImGui::Text("%s  ·  %s", l.sku.c_str(), l.unit_type.c_str());
+                    // Stage 26.1: the line's own tax label (Zero-rated / VAT 16%).
+                    ImGui::Text("%s  ·  %s  ·  %s", l.sku.c_str(), l.unit_type.c_str(),
+                                ui::tax_label(l.tax_rate_bps).c_str());
                     ImGui::PopStyleColor();
 
                     ImGui::TableNextColumn();
@@ -287,7 +300,9 @@ void draw_checkout_page(App& app) {
                           money_buf(amount_buf, totals.discount));
             right_text(disc_buf);
             ImGui::TableNextRow();
-            ImGui::TableNextColumn(); ImGui::TextUnformatted("Tax");
+            // Stage 26.1: the tax row is labelled by the cart's rate
+            // ("Zero-rated" / "VAT 16%"); a mixed-rate cart shows "VAT".
+            ImGui::TableNextColumn(); ImGui::TextUnformatted(vat_total_label(app.cart_).c_str());
             ImGui::TableNextColumn(); right_text(money_buf(amount_buf, totals.tax));
             ImGui::PopStyleColor();
             ImGui::EndTable();
@@ -429,7 +444,9 @@ void draw_checkout_page(App& app) {
                 ImGui::Spacing();
                 ui::MetricRow("Subtotal", ui::money_buf(b1, ps.subtotal_cents), tok::text);
                 ui::MetricRow("Discount", ui::money_buf(b1, ps.discount_cents), tok::text);
-                ui::MetricRow("Tax", ui::money_buf(b1, ps.tax_cents), tok::text);
+                // Stage 26.1: "VAT" — the UI-side label for the tax row
+                // (receipt bytes are untouched; the receipt-side label is 26.5).
+                ui::MetricRow("VAT", ui::money_buf(b1, ps.tax_cents), tok::text);
                 ui::MetricRow("Grand total", ui::money_buf(b1, ps.grand_total_cents), tok::accent);
                 ui::MetricRow("Tender", ps.tender_type.c_str(), tok::text);
                 if (ps.tendered_cents != 0)

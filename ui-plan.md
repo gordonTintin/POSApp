@@ -4,6 +4,14 @@ Status at the close-out commit: light SaaS direction landed in `src/ui/` over
 six sub-stages (`850cc09`, `50896f4`, `332fecc`, `e72d7c8`, `514299a`,
 `78691e9`), followed by the date-boundary test fix.
 
+## 26.1 TODO — dead setting
+
+`default_tax_bps` is seeded, whitelisted and validated but consumed nowhere in
+the sales path (Stage 26 assessment, §1 item 1a). 26.1 shows it read-only in
+Settings (System section) instead of removing it. Wiring it — a shop-level
+fallback for zero-rate products, a `tax_enabled` switch, or both — is part of
+the 26.5 tax arc; do not wire a new tax default in a UI-only pass.
+
 ## Direction
 
 Light analytics-dashboard aesthetic (CapturePOS/HALO LAB reference): canvas

@@ -186,6 +186,17 @@ inline const char* money_buf(char (&buf)[32], std::int64_t cents) {
     return buf;
 }
 
+// Stage 26.1: the tax line label. 0 bps shows "Zero-rated" (the catalog's
+// zero-rated products carry 0; "Exempt" is the same 0-bps value with no
+// distinguishable data); positive rates show the VAT rate as a percent, with
+// the decimal dropped when it is whole (1600 -> "VAT 16%", 1250 -> "VAT 12.5%").
+inline std::string tax_label(std::int64_t bps) {
+    if (bps <= 0) return "Zero-rated";
+    if (bps % 100 == 0) return "VAT " + std::to_string(bps / 100) + "%";
+    return "VAT " + std::to_string(bps / 1000) + "." +
+           std::to_string(bps % 1000 / 100) + "%";
+}
+
 // Trim leading/trailing ASCII whitespace (display-side filter helpers only).
 inline std::string trim_copy(const char* s) {
     if (!s) return {};
