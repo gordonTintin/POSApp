@@ -1,20 +1,46 @@
 # Stage 20 handoff — frozen binary record
 
-> **TIP STATE (read this first).** Tip: `5ffe1d5`. Debug + Release **33/33**
-> (0 warnings both configs; CTest green after the Stage 25 commit; the
-> 33/33 three-timezone proof stands from `ff15e19` — Stage 22/23/24/25 touched
-> no date handling or tests). Frozen binary under test:
-> **Debug `b62cd1959e7d3af4c0cbac27e57fe65b8f670679fe30ca7d4c16c37d4ec1984b`**
-> / **Release `ba41da40eb891d17c55f2cf32e1e3855d5a75ce321b0a0e1b50a66657df5ed0e`**.
+> **TIP STATE (read this first).** Tip: `40da09d` (Stage 26.2), over
+> `c674f12` (Stage 26.1), over `0836c32` (docs moves), over the squashed root
+> `fa41ea7`. Debug + Release **33/33**, 0 warnings both configs. Frozen
+> binary under test: **Debug `b328f68e5b7e0f0dffff00a862b8e3454a46555239b43c09542cd3a5d27026ba`**
+> / **Release `2af4fd3842635a441325ef4fe9422ed8fc65d75292b6441c608ffbaffc42ea5a`**.
 > Hardware Gate 1 remaining items: printer session open (no printer yet);
 > counter checklist pending. No tag. Nothing older below is the frozen binary
 > — the history is kept only as the re-freeze log.
 >
-> Push state: the pre-squash tip `5ffe1d5` (the frozen binary above) is
-> code-identical to the current squashed `main` root `fa41ea7` (pushed to
-> GitHub `gordonTintin/POSApp`; `git diff --stat archive/pre-push main --
-> src/ tests/ schema.sql CMakeLists.txt` is empty). This TIP STATE block is
-> re-frozen after the Stage 26.1/26.2 commits.
+> Push state: `main` is three commits ahead of `origin/main` (`0836c32` docs,
+> `c674f12` Stage 26.1, `40da09d` Stage 26.2) — pushed from the shop's next
+> push session, not from this build stage. The pre-squash tip `5ffe1d5`
+> remains code-identical to the squashed root `fa41ea7` (`git diff --stat
+> archive/pre-push main -- src/ tests/ schema.sql CMakeLists.txt` is empty
+> except the 26.x UI changes listed below).
+
+## Stage 26.1 / 26.2 UI rebuild (re-freeze)
+
+| Sub-stage | Commit | Change |
+|---|---|---|
+| 26.1 | `c674f12` | Settings page regrouped (Shop / Receipt / Business day / Inventory / Exports as section rows in one table; currency_label surfaced as "Currency label" with a live preview; `default_tax_bps` hidden as a dead setting — ui-plan.md TODO; `schema_version` shown read-only in Database). Checkout: per-cart-line tax label (`Zero-rated` / `VAT 16%`) and the totals + post-sale tax rows show the cart's own rate via `ui::tax_label`. `src/ui/` only. |
+| 26.2 | `40da09d` | Checkout: known `record_sale` refusals become cashier-readable sentences (raw string logged only); per-field clear buttons (Discount / Tendered); Clear-cart tooltip (disabled while empty) + clears the search buffer; cached type-ahead under the manual search box (per-keystroke filter over the existing `stock_rows_` cache — zero new repository calls; barcode field / scanner Enter terminator untouched; checkout page now refreshes the stock cache on navigation). KSh major-unit inputs at the UI boundary (Discount, Tendered, customer credit limit, payment/reversal amounts) via `ui::major_to_cents` / `ui::cents_to_major` — stored unit stays int64 minor units; **no `src/db` change**. One documented hotkey-test literal (`"500"`→`"5"`) keeps the tender-below-total guard case valid under KSh parsing. `src/hardware/` untouched. |
+
+Stage 26.2 frozen binary (tip `40da09d`):
+
+| Config | SHA-256 |
+|---|---|
+| Debug `pos_app.exe` | b328f68e5b7e0f0dffff00a862b8e3454a46555239b43c09542cd3a5d27026ba |
+| Release `pos_app.exe` | 2af4fd3842635a441325ef4fe9422ed8fc65d75292b6441c608ffbaffc42ea5a |
+
+Probe: five sizes × two scales — every page reachable, `##page_content`
+ScrollMax.y = 0 throughout (pages never scroll; the Settings table scrolls
+inside itself when it exceeds the viewport), modals inside viewport at
+1280×720/1280×800 both scales. Console probe clean (zero conflicting-ID /
+Programmer-error lines). Type-ahead probe green (match list over the stock
+cache, capped at 8, active products only, empty query hides the list,
+selection adds via the existing path, barcode field untouched).
+`git diff src/hardware/` empty (receipt bytes unchanged); `stage35_pdf_receipt`
+green; `stage32_acceptance_run` green in both configs; 33/33 CTest both
+configs. `git diff fa41ea7 -- src/db src/core src/hardware schema.sql` is
+empty — 26.1/26.2 are pure UI.
 
 ## Stage 25 DPI / resolution calibration + dashboard overflow (re-freeze)
 
