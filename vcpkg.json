@@ -1,0 +1,12 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "pos-app",
+  "version": "0.1.0",
+  "description": "Offline-first Windows POS desktop app",
+  "builtin-baseline": "c36b16e186507d561b18f6034d98639ec123cfda",
+  "dependencies": [
+    "sqlite3",
+    "nlohmann-json",
+    "sdl2"
+  ]
+}

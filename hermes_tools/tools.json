@@ -1,0 +1,37 @@
+{
+  "name": "pos_hermes_tools",
+  "description": "Read-only POS analytics over the local pos_data.db (opened mode=ro). Never writes to the transactional database.",
+  "tools": [
+    {
+      "name": "get_daily_sales_summary",
+      "description": "Gross/net sales, transaction count, average basket and tender breakdown for one day.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "date_str": {
+            "type": "string",
+            "description": "Date as YYYY-MM-DD. Omit for today."
+          }
+        }
+      }
+    },
+    {
+      "name": "get_low_stock_report",
+      "description": "Products at or below their reorder level, most urgent first.",
+      "parameters": { "type": "object", "properties": {} }
+    },
+    {
+      "name": "get_inventory_velocity_forecast",
+      "description": "Average daily sales velocity and projected days of stock cover per product.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "description": "Lookback window in days. Default 14."
+          }
+        }
+      }
+    }
+  ]
+}
