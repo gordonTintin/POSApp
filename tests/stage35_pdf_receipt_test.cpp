@@ -112,6 +112,12 @@ int main(int argc, char** argv) {
     settings.set(admin, "receipt_header", "VAT No 123456\nTel: 0700 000 111");
     settings.set(admin, "receipt_footer", "Thank you\nGoods not refundable");
     settings.set(admin, "currency_label", "$");
+    // 26.5a: supersede the legacy free-text VAT header line so the ONLY 'VAT No.'
+    // on the receipt comes from the vat_number setting (clean present/absent proof),
+    // then set the two VAT identity fields.
+    settings.set(admin, "receipt_header", "Tel: 0700 000 111");
+    settings.set(admin, "vat_number", "12345678-9012");
+    settings.set(admin, "business_pin", "P012345678X");
 
     ProductRepository products(db);
     SalesRepository sales(db);
@@ -149,6 +155,14 @@ int main(int argc, char** argv) {
     pos::settings::ShopSettings shop(settings);
     r.shop_name      = shop.shop_name();
     r.header_lines   = shop.receipt_header_lines();
+    // 26.5a: mirror App::apply_shop_settings — push shop identity + VAT fields into
+    // the header only when set (same accessors + label words the app uses; never 'KRA').
+    {
+        const std::string addr  = shop.shop_address(); if (!addr.empty())  r.header_lines.push_back(addr);
+        const std::string phone = shop.shop_phone();   if (!phone.empty()) r.header_lines.push_back("Tel: " + phone);
+        const std::string vat   = shop.vat_number();   if (!vat.empty())   r.header_lines.push_back("VAT No. " + vat);
+        const std::string pin   = shop.business_pin(); if (!pin.empty())   r.header_lines.push_back("PIN " + pin);
+    }
     r.footer_lines   = shop.receipt_footer_lines();
     r.currency_label = shop.currency_label();
     r.receipt_no     = out.receipt_no;
@@ -229,7 +243,14 @@ int main(int argc, char** argv) {
 
     // --- the fields present in the PDF -----------------------------------
     check(has(pdf, "Acceptance Test Electricals"), "pdf carries the shop name");
-    check(has(pdf, "VAT No 123456") && has(pdf, "Tel: 0700 000 111"), "pdf carries both header lines");
+    check(has(pdf, "Tel: 0700 000 111"), "pdf carries the header line");
+    // 26.5a: the VAT identity fields render through the real header path when set.
+    check(text.find("VAT No. 12345678-9012") != std::string::npos, "text receipt carries the VAT No. value when set");
+    check(text.find("PIN P012345678X") != std::string::npos, "text receipt carries the PIN value when set");
+    check(has(pdf, "VAT No. 12345678-9012"), "pdf carries the VAT No. line when set");
+    check(has(pdf, "PIN P012345678X"), "pdf carries the PIN line when set");
+    std::puts("26.5a header lines (vat_number/business_pin SET):");
+    for (const auto& h : r.header_lines) std::puts(h.c_str());
     check(has(pdf, "Thank you") && has(pdf, "Goods not refundable"), "pdf carries both footer lines");
     check(has(pdf, r.receipt_no), "pdf carries the receipt number");
     check(has(pdf, "2026-12-14T09:00:00Z"), "pdf carries the timestamp");
@@ -265,6 +286,26 @@ int main(int argc, char** argv) {
     auto o4 = deliver_receipt("", base + "/pdf4", base + "/raw4", "s4", escpos, pdf);
     check(!o4.pdf_file.empty() && o4.raw_file.empty(), "PDF is chosen over raw when both set");
     fs::remove_all(base);
+
+    // --- 26.5a: VAT fields ABSENT when unset (no dangling 'VAT No.'/'PIN' line) ---
+    settings.set(admin, "vat_number", "");
+    settings.set(admin, "business_pin", "");
+    {
+        pos::settings::ShopSettings shop_e(settings);
+        pos::hardware::Receipt r2 = r;                    // same sale, lines, totals
+        r2.header_lines = shop_e.receipt_header_lines();  // 'Tel: ...' only (vat/pin empty)
+        const std::string a2 = shop_e.shop_address(); if (!a2.empty())  r2.header_lines.push_back(a2);
+        const std::string p2 = shop_e.shop_phone();   if (!p2.empty()) r2.header_lines.push_back("Tel: " + p2);
+        const std::string v2 = shop_e.vat_number();   if (!v2.empty()) r2.header_lines.push_back("VAT No. " + v2);
+        const std::string n2 = shop_e.business_pin(); if (!n2.empty()) r2.header_lines.push_back("PIN " + n2);
+        const std::string text_e = pos::hardware::format_receipt_text(r2);
+        check(text_e.find("VAT No. 12345678-9012") == std::string::npos, "VAT No. value ABSENT when vat_number empty");
+        check(text_e.find("PIN P012345678X") == std::string::npos, "PIN value ABSENT when business_pin empty");
+        check(text_e.find("VAT No. ") == std::string::npos, "no dangling 'VAT No. ' label when empty");
+        check(text_e.find("PIN ") == std::string::npos, "no dangling 'PIN ' label when empty");
+        std::puts("26.5a header lines (vat_number/business_pin EMPTY):");
+        for (const auto& h : r2.header_lines) std::puts(h.c_str());
+    }
 
     std::printf(g_fail == 0 ? "\nALL PDF CHECKS PASSED\n" : "\n%d FAILED\n", g_fail);
     return g_fail == 0 ? 0 : 1;

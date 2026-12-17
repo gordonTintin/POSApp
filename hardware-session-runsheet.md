@@ -8,12 +8,12 @@ printer session; it is the document that must name the binary under test.
 
 | Field | Value |
 |---|---|
-| Built at commit | `40da09d` (Stage 26.2) |
+| Built at commit | `99eb727` (Stage 26.5a) |
 | Config | Release |
-| Hash (SHA-256) | `2af4fd3842635a441325ef4fe9422ed8fc65d75292b6441c608ffbaffc42ea5a` |
+| Hash (SHA-256) | `87DC9E6C1D1964811ED5A249EC7AADC9DBD242E1501C1F9AB592080C09183751` |
 | File | `out/build/x64-release/pos_app.exe` |
-| Debug hash (same commit) | `d59ac3f5759158b87cfe0ca0c6d3ebf11a47c716df8d7fe3d4b37a40763367bd` |
-| Superseded | `047C3773...B2FC2` (pre-theme), `eea0915d...7433b` (Stage 21), `d3ea193d...f957` (Stage 22), `24c1b1a4...5a28` (Stage 23), `e8fc2e79...1bc2` (Stage 24), `ba41da40...ed0e` (Stage 25) - **do not test** |
+| Debug hash (same commit) | `67DE6ECA1CBEDB751E82DB2C7CB155E05F0DF29862537BFB435D5A7D0818EB47` |
+| Superseded | `047C3773...B2FC2` (pre-theme), `eea0915d...7433b` (Stage 21), `d3ea193d...f957` (Stage 22), `24c1b1a4...5a28` (Stage 23), `e8fc2e79...1bc2` (Stage 24), `ba41da40...ed0e` (Stage 25), `2af4fd38...ea5a` (Stage 26.2) - **do not test** |
 
 Rule from `ui-implementation-gates.md`: **never test an unfrozen tree.** If a
 further code change lands before the printer arrives, the freeze moves again
@@ -24,11 +24,11 @@ first, then copy it here. Re-verify before the session:
 certutil -hashfile out\build\x64-release\pos_app.exe SHA256
 ```
 
-The output must equal `2af4fd38...ea5a`.
+The output must equal `87DC9E6C...3751`.
 
 ## Preconditions (verify before starting)
 
-- [ ] `git status` clean; `git rev-parse --short HEAD` = `40da09d`.
+- [ ] `git status` clean; on the `v1.0.0` tag (`git describe --tags --exact-match HEAD` = `v1.0.0`).
 - [ ] Release `pos_app.exe` SHA-256 matches the table above.
 - [ ] Debug and Release CTest 33/33 (`ctest --test-dir out/build/x64-debug`,
       `x64-release`).

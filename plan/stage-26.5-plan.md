@@ -38,3 +38,6 @@ Status: SCOPING. 26.4 accepted (100× fixed, anchors re-derived, 33/33 both conf
 - An ESC/POS byte test failing for a reason other than the corrected numbers / intended VAT fields.
 - A receipt that mentions KRA.
 - A tag created before the acceptance run is re-run.
+
+## Stage 26.5b — shop-level tax_enabled (QUEUED, gated behind the v1.0.0 tag; own commit + own two-state acceptance run)
+Setting `tax_enabled` (default on; Migration seed + ShopSettings + SettingsRepository + settings_page, same pattern as vat_number). Branch in SalesRepository::record_sale (authoritative); App::compute_totals mirrors. OFF => tax 0/line, grand = subtotal - discount, receipt drops VAT lines, reports adapt from stored tax, historical unaffected, off-state reversals carry tax 0. Matrix — ON: unchanged vs 26.5a (bulb 10000/1600/11600; basket-a 30000/4800/34800; baseline 35240500). OFF: bulb tax 0/total 10000; basket-a 30000/0/30000; no "VAT 16%" receipt line; ledger tax_total=0. Needs stage32 OFF-state variant (tax_total==0, grand==subtotal-discount, no VAT receipt line). Release-note line when shipped: "shop-level tax off shipped in 1.0.1".

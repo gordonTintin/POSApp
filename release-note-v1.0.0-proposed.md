@@ -14,6 +14,10 @@ units), a 41-check scripted acceptance run, a 33-test CTest suite green in
 Debug and Release with a three-timezone business-day proof, and PDF receipts
 verified field-by-field against the ESC/POS output. Receipts carry the shop's VAT number and business PIN in the header when set (KSh currency label), printed only when a value is present.
 
+> **Test integrity.** Stage 20 acceptance anchors were on the pre-correction
+> scale; they were re-derived after the 26.4 price-scale correction and the
+> suite passes on the corrected scale.
+
 **Printing is not yet tested on hardware.** Receipt output is verified as a
 PDF file (`receipt_pdf_path`) and as an ESC/POS file fallback
 (`receipt_path`); the paper printer path (raw spooler to

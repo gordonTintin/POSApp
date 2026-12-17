@@ -50,6 +50,17 @@ green; `stage32_acceptance_run` green in both configs; 33/33 CTest both
 configs. `git diff fa41ea7 -- src/db src/core src/hardware schema.sql` is
 empty — 26.1/26.2 are pure UI.
 
+(Stage 26.4 did not re-freeze — tests + docs only, no `src/` change, so the 26.2 hashes above stand for it.)
+
+Stage 26.5a frozen binary (tip `99eb727`):
+
+| Config | SHA-256 |
+|---|---|
+| Debug `pos_app.exe` | 67DE6ECA1CBEDB751E82DB2C7CB155E05F0DF29862537BFB435D5A7D0818EB47 |
+| Release `pos_app.exe` | 87DC9E6C1D1964811ED5A249EC7AADC9DBD242E1501C1F9AB592080C09183751 |
+
+26.5a moved the binary: `src/ui/App.cpp` `apply_shop_settings` pushes `vat_number`/`business_pin` into the receipt header when set, and `settings_page.cpp` adds the VAT-number / Business-PIN rows. Probe re-run on the new binary: five sizes × two scales — **LAYOUT PROBE OK**, every page reachable, `##page_content` ScrollMax.y = 0, modals inside viewport; console probe clean (zero conflicting-ID / Programmer-error lines). CTest 33/33 both configs, 0 warnings; `stage35_pdf_receipt` green and now asserts the VAT No./PIN lines print when set and are absent (no dangling label) when empty; `stage32_acceptance_run` green on the corrected anchors. `git diff src/hardware/` empty — the renderer is unchanged; receipt bytes differ only because the corrected numbers and the new VAT header lines changed.
+
 ## Stage 25 DPI / resolution calibration + dashboard overflow (re-freeze)
 
 | Sub-stage | Commit | Change |
