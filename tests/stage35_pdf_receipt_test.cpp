@@ -117,7 +117,7 @@ int main(int argc, char** argv) {
     SalesRepository sales(db);
     const std::int64_t main_id = LocationRepository(db).main_location_id();
     // The two products this sale needs, with the production catalog's prices and
-    // tax rates (bulb 100 @16%, tape-big 120 @0% fixture). A scratch copy, so no
+    // tax rates (bulb 10000 @16%, tape-big 12000 @0% fixture). A scratch copy, so no
     // production data is touched.
     auto make = [&](const char* sku, const char* name, std::int64_t sp, std::int64_t tax,
                     std::int64_t qty) {
@@ -127,8 +127,8 @@ int main(int argc, char** argv) {
         in.selling_price_cents = sp; in.tax_rate_bps = tax; in.reorder_level = 1;
         products.create_electrical(admin, in, qty);
     };
-    make("BULB-SW-B22", "Bulb LED Tronic S/W B22", 100, 1600, 50);
-    make("TAPE-BIG", "Insulation tapes (Black) big", 120, 0, 47);
+    make("BULB-SW-B22", "Bulb LED Tronic S/W B22", 10000, 1600, 50);
+    make("TAPE-BIG", "Insulation tapes (Black) big", 12000, 0, 47);
     const auto bulb = products.find_by_sku("BULB-SW-B22");
     const auto tape = products.find_by_sku("TAPE-BIG");
     if (!bulb || !tape) { std::printf("catalog missing\n"); return 1; }
@@ -138,8 +138,8 @@ int main(int argc, char** argv) {
     SaleInput in;
     in.cashier_id = admin;
     in.tender_type = "CASH";
-    in.tendered_amount = 2000;
-    in.discount_total = 100;   // allocated across the two lines
+    in.tendered_amount = 200000;
+    in.discount_total = 10000;   // allocated across the two lines
     in.location_id = main_id;
     in.lines.push_back({bulb->id, 3});
     in.lines.push_back({tape->id, 1});

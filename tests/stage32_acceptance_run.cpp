@@ -276,7 +276,7 @@ int main() {
         pos::core::ElectricalProductInput in;
         in.sku = c.sku; in.barcode = c.barcode; in.name = c.name;
         in.unit_type = c.unit;
-        in.cost_price_cents = c.bp; in.selling_price_cents = c.sp;
+        in.cost_price_cents = c.bp * 100; in.selling_price_cents = c.sp * 100;
         in.tax_rate_bps = c.tax;
         in.reorder_level = std::max<std::int64_t>(1, c.qty / 2);
         products.create_electrical(admin, in, c.qty);
@@ -287,11 +287,11 @@ int main() {
     ReportsRepository reports(db);
     const StockValuation val = reports.stock_valuation();
     std::int64_t zero_val = 0, taxed_val = 0;
-    for (const auto& c : kCatalog) (c.tax == 0 ? zero_val : taxed_val) += c.qty * c.bp;
-    check(val.cost_cents == 352405, "baseline_inventory_value_is_352405",
-          "352405", std::to_string(val.cost_cents));
-    check(zero_val + taxed_val == 352405, "baseline_zero_rated_plus_taxed_equals_total",
-          "352405", std::to_string(zero_val) + "+" + std::to_string(taxed_val));
+    for (const auto& c : kCatalog) (c.tax == 0 ? zero_val : taxed_val) += c.qty * c.bp * 100;
+    check(val.cost_cents == 35240500, "baseline_inventory_value_is_35240500",
+          "35240500", std::to_string(val.cost_cents));
+    check(zero_val + taxed_val == 35240500, "baseline_zero_rated_plus_taxed_equals_total",
+          "35240500", std::to_string(zero_val) + "+" + std::to_string(taxed_val));
     check(total_units(db) == 877, "baseline_total_units_is_877", "877",
           std::to_string(total_units(db)));
 
@@ -313,30 +313,30 @@ int main() {
     // --- the 18 steps -------------------------------------------------------
     std::int64_t sale_a = 0;
     {
-        const SaleOutput out = ring(cashier, {{"BULB-SW-B22", 3}}, 0, 500);
+        const SaleOutput out = ring(cashier, {{"BULB-SW-B22", 3}}, 0, 50000);
         sale_a = out.sale_id;
-        check(out.subtotal == 300 && out.tax_total == 48 && out.grand_total == 348 &&
-                  out.change_due == 152,
-              "sale_a_bar_coded_16pct_300_48_348_change_152",
-              "300/48/348/152",
+        check(out.subtotal == 30000 && out.tax_total == 4800 && out.grand_total == 34800 &&
+                  out.change_due == 15200,
+              "sale_a_bar_coded_16pct_30000_4800_34800_change_15200",
+              "30000/4800/34800/15200",
               std::to_string(out.subtotal) + "/" + std::to_string(out.tax_total) + "/" +
                   std::to_string(out.grand_total) + "/" + std::to_string(out.change_due));
         check(ledger_ok(db, "step 1", nullptr), "ledger_balanced_after_step_1", "no drift", "drift");
     }
     {
-        const SaleOutput out = ring(cashier, {{"BULB-SW-B22", 2}, {"TAPE-BIG", 1}}, 0, 400);
-        check(out.subtotal == 320 && out.tax_total == 32 && out.grand_total == 352,
-              "sale_b_taxed_plus_zero_rated_tape_320_32_352", "320/32/352",
+        const SaleOutput out = ring(cashier, {{"BULB-SW-B22", 2}, {"TAPE-BIG", 1}}, 0, 40000);
+        check(out.subtotal == 32000 && out.tax_total == 3200 && out.grand_total == 35200,
+              "sale_b_taxed_plus_zero_rated_tape_32000_3200_35200", "32000/3200/35200",
               std::to_string(out.subtotal) + "/" + std::to_string(out.tax_total) + "/" +
                   std::to_string(out.grand_total));
         check(ledger_ok(db, "step 2", nullptr), "ledger_balanced_after_step_2", "no drift", "drift");
     }
     {
-        const SaleOutput out = ring(cashier, {{"FLOOD-200W", 1}}, 200, 3500);
-        check(out.subtotal == 3000 && out.discount_total == 200 && out.tax_total == 448 &&
-                  out.grand_total == 3248 && out.change_due == 252,
-              "sale_c_discount_200_on_3000_3000_200_448_3248_change_252",
-              "3000/200/448/3248/252",
+        const SaleOutput out = ring(cashier, {{"FLOOD-200W", 1}}, 20000, 350000);
+        check(out.subtotal == 300000 && out.discount_total == 20000 && out.tax_total == 44800 &&
+                  out.grand_total == 324800 && out.change_due == 25200,
+              "sale_c_discount_20000_on_300000_300000_20000_44800_324800_change_25200",
+              "300000/20000/44800/324800/25200",
               std::to_string(out.subtotal) + "/" + std::to_string(out.discount_total) + "/" +
                   std::to_string(out.tax_total) + "/" + std::to_string(out.grand_total) + "/" +
                   std::to_string(out.change_due));
@@ -358,9 +358,9 @@ int main() {
     {
         // step 5 is the discounted basket (c) above; re-assert its tax allocation
         // explicitly: the discount is applied to the line before tax.
-        const SaleOutput out = ring(cashier, {{"FLOOD-200W", 1}}, 200, 3248);
-        check(out.tax_total == 448 && out.change_due == 0,
-              "discount_taxed_after_allocating_the_discount_to_the_line", "448/0",
+        const SaleOutput out = ring(cashier, {{"FLOOD-200W", 1}}, 20000, 324800);
+        check(out.tax_total == 44800 && out.change_due == 0,
+              "discount_taxed_after_allocating_the_discount_to_the_line", "44800/0",
               std::to_string(out.tax_total) + "/" + std::to_string(out.change_due));
         check(ledger_ok(db, "step 5", nullptr), "ledger_balanced_after_step_5", "no drift", "drift");
     }
@@ -374,33 +374,32 @@ int main() {
 
     {
         // step 6: credit within limit on the zero-rated battery line
-        // (customer limit 500.00; this sale is 1.40)
+        // (customer limit 500.00; this sale is 140.00)
         SaleInput in;
         // An on-account sale still keeps tender_type CASH and the repo requires
-        // the tendered amount to cover the total; 140 grand, so tender 140.
-        in.cashier_id = cashier; in.tender_type = "CASH"; in.tendered_amount = 140;
+        // the tendered amount to cover the total; 14000 grand, so tender 14000.
+        in.cashier_id = cashier; in.tender_type = "CASH"; in.tendered_amount = 14000;
         in.location_id = main_id; in.credit_customer_id = customer;
-        in.lines.push_back({pid_of(db, "BAT-AAA"), 2});   // 2 x 70 = 140, 0% tax
+        in.lines.push_back({pid_of(db, "BAT-AAA"), 2});   // 2 x 7000 = 14000, 0% tax
         const SaleOutput out = sales.record_sale(in);
-        check(out.grand_total == 140, "credit_sale_within_limit_on_zero_rated_line_is_140",
-              "140", std::to_string(out.grand_total));
+        check(out.grand_total == 14000, "credit_sale_within_limit_on_zero_rated_line_is_14000",
+              "14000", std::to_string(out.grand_total));
         const auto bal = customers.find_by_id(customer);
-        check(bal && bal->balance_cents == 140, "credit_sale_posts_ledger_charge_of_140",
-              "140", bal ? std::to_string(bal->balance_cents) : std::string("?"));
+        check(bal && bal->balance_cents == 14000, "credit_sale_posts_ledger_charge_of_14000",
+              "14000", bal ? std::to_string(bal->balance_cents) : std::string("?"));
         check(ledger_ok(db, "step 6", nullptr), "ledger_balanced_after_step_6", "no drift", "drift");
     }
     {
         // step 7: credit over limit is rejected
         SaleInput in;
-        // Two wrong tests here before this one, each proven against the row:
-        //   1 unit AVS-3PH (17,400) is under the 50,000 limit, so it is accepted;
-        //   4 units AVS-3PH is rejected for insufficient stock first; 200 x
-        //   FIX-4FT likewise (only 32 stocked). The limit is the thing under
-        //   test, so use stock that can cover it: 13 x CABLE-25-ROLL at SP 5800
-        //   = 75,400 + 16% = 87,464 > 50,000, and 13 are stocked.
-        in.cashier_id = cashier; in.tender_type = "CASH"; in.tendered_amount = 87464;
+        // The credit limit is the thing under test, so use stock that can cover
+        //   the sale (rejected for the limit, not for stock): 13 x CABLE-25-ROLL
+        //   at SP 580000 = 7540000 + 16% = 8746400 > 50000 limit, 13 are stocked.
+        //   (Single expensive lines like 1 x AVS-3PH = 1740000 also exceed the
+        //   50000 limit, but cheap low-stock lines get rejected for stock first.)
+        in.cashier_id = cashier; in.tender_type = "CASH"; in.tendered_amount = 8746400;
         in.location_id = main_id; in.credit_customer_id = customer;
-        in.lines.push_back({pid_of(db, "CABLE-25-ROLL"), 13});   // 87,464 > limit 50,000
+        in.lines.push_back({pid_of(db, "CABLE-25-ROLL"), 13});   // 8746400 > limit 50000
         const std::string e = err_of([&] { sales.record_sale(in); });
         check(!e.empty(), "credit_sale_over_limit_is_rejected", "an error", "no error");
         check(!e.empty() && e.find("credit") != std::string::npos,
@@ -516,12 +515,12 @@ int main() {
     }
     {
         // step 16: customer payment on the credit account
-        // The balance is the step-6 charge (140): the over-limit sale was
+        // The balance is the step-6 charge (14000): the over-limit sale was
         // rejected and wrote no ledger row (checked in step 7).
         CustomerRepository c(db);
-        c.record_payment(admin, customer, 140, "CASH", "ACC-CUST-PAY");
+        c.record_payment(admin, customer, 14000, "CASH", "ACC-CUST-PAY");
         const auto bal = c.find_by_id(customer);
-        check(bal && bal->balance_cents == 0, "customer_payment_clears_the_140_balance", "0",
+        check(bal && bal->balance_cents == 0, "customer_payment_clears_the_14000_balance", "0",
               bal ? std::to_string(bal->balance_cents) : std::string("?"));
     }
     {
@@ -529,18 +528,18 @@ int main() {
         const std::string today = pos::core::today_business_date("");
         const DayReceipts dr = reports.day_receipts(today);
         const DailySummary ds = reports.daily_summary(today);
-        // Cash receipts: sale A (348, then voided), B (352), C (3248), step 5 (3248)
+        // Cash receipts: sale A (34800, then voided), B (35200), C (324800), step 5 (324800)
         // minus the voided A and its payment row; the credit sale wrote no payment.
-        // 352 + 3248 + 3248 = 6848.
-        // 6,848 from the three completed cash sales + 140 standalone from the
+        // 35200 + 324800 + 324800 = 684800.
+        // 684,800 from the three completed cash sales + 14000 standalone from the
         // customer payment (step 16 writes an inbound payments row).
-        check(dr.gross_cents == 6988, "day_receipts_are_6988_including_customer_payment", "6988",
+        check(dr.gross_cents == 698800, "day_receipts_are_698800_including_customer_payment", "698800",
               std::to_string(dr.gross_cents));
-        // Sales gross includes the credit sale (140): B 352 + C 3248 + step5 3248
-        // + credit 140 = 6,988. Credit is a sale, not a cash receipt -- so the
+        // Sales gross includes the credit sale (14000): B 35200 + C 324800 + step5 324800
+        // + credit 14000 = 698,800. Credit is a sale, not a cash receipt -- so the
         // gross equals day_receipts here only because the customer payment also
-        // adds 140 standalone. Both figures are 6,988 for different reasons.
-        check(ds.gross_sales_cents == 6988, "day_sales_gross_includes_credit_sale_6988", "6988",
+        // adds 14000 standalone. Both figures are 698,800 for different reasons.
+        check(ds.gross_sales_cents == 698800, "day_sales_gross_includes_credit_sale_698800", "698800",
               std::to_string(ds.gross_sales_cents));
         const std::int64_t sum_per_cashier = [&] {
             std::int64_t s = 0;

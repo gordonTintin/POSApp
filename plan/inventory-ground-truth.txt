@@ -1,0 +1,144 @@
+# Inventory ground truth - Stage 26.3 read-and-report
+# Source: pos_data.db at %LOCALAPPDATA%\POSApp\ (opened READ-ONLY: file:...?mode=ro)
+# Dumped: 2026-12-16 22:21:16 UTC
+# DB size: 405504 bytes
+#
+# UNITS: cost_price_cents / selling_price_cents / *_total_cents = declared CENTS (schema),
+#         tax_rate_bps = basis points (1600 = 16%).
+#         ALL values below are RAW AS STORED - no conversion applied.
+#         CAUTION: stage-26.3-inventory-audit.md finds that the 50-product catalog
+#         load stored WHOLE KSh amounts in these *_cents columns (no x100), which
+#         is exactly why the dump and the UI disagree by 100x.
+# Quantity lives in inventory_balances (per location), NOT in products.
+
+## products: row count
+total: 53   active: 50   inactive: 3
+
+## Full dump, raw cents (ordered by sku)
+id   sku          name                             cost_c     sell_c     margin_c   tax_bps  unit   act qty    flags
+--------------------------------------------------------------------------------------------------------------------
+102  AVS-30A      AVS 30A Sollatek                 1700       2000       300        1600     PCS    1   5      
+101  AVS-3PH      AVS 3-phase Sollatek             5000       15000      10000      1600     PCS    1   1      
+125  BAT-AAA      Eveready AAA                     54         70         16         0        PACK   1   20     
+123  BLADES-LOREN Elements Lorenzetti blades       250        500        250        1600     PCS    1   10     
+93   BULB-DL-12W-B22 Bulb LED Tronic D/L 12W B22      92         150        58         1600     PCS    1   20     
+92   BULB-DL-7W-B22 Bulb LED Tronic D/L 7W B22       75         120        45         1600     PCS    1   30     
+91   BULB-DL-E27  Bulb LED Tronic D/L E27          74         100        26         1600     PCS    1   20     
+95   BULB-GU10    Bulb LED Tronic GU10             143        200        57         1600     PCS    1   10     
+90   BULB-SW-B22  Bulb LED Tronic S/W B22          74         100        26         1600     PCS    1   50     
+94   BULB-WW-12W-B22 Bulb LED Tronic W/W 12W B22      92         150        58         1600     PCS    1   10     
+105  BULK-15W-OVAL Bulkhead 15W oval Vellmax        280        380        100        1600     PCS    1   20     
+106  BULK-15W-ROUND Bulkhead 15W LED round           200        380        180        1600     PCS    1   20     
+107  BULK-20W-OVAL Bulkhead LED 20W oval Afri       250        400        150        1600     PCS    1   20     
+108  BULK-20W-ROUND Bulkhead LED 20W round           250        400        150        1600     PCS    1   10     
+80   CABLE-100-LOOSE-M 10.0mm2 single cable loose       150        300        150        1600     METER  1   6      
+76   CABLE-15-ROLL 1.5mm2 single cable (roll)       2500       3800       1300       1600     ROLL   1   17     
+86   CABLE-15-TRONIC-M 1.5mm2 single Tronic cable       60         130        70         1600     METER  1   22     
+81   CABLE-15TE   1.5mm2 T&E cable Tronic          10555      11500      945        1600     ROLL   1   8      
+82   CABLE-15TWE  1.5mm2 twin with earth cable     10555      11800      1245       1600     ROLL   1   2      
+85   CABLE-15TWE-M 1.5mm2 twin cable ASL            60         130        70         1600     METER  1   14     
+84   CABLE-25-LOOSE-M 2.5mm2 single cable R/B loose    35         70         35         1600     METER  1   120    
+77   CABLE-25-ROLL 2.5mm2 single cable (roll)       4500       5800       1300       1600     ROLL   1   13     
+83   CABLE-25TE   2.5mm2 T&E cable Tronic          16490      18000      1510       1600     ROLL   1   1      
+87   CABLE-25TWE-M 2.5mm2 twin earth                100        200        100        1600     METER  1   13     
+78   CABLE-40     4.0mm2 single cable Tronic R     7500       10500      3000       1600     ROLL   1   1      
+79   CABLE-60-ASL 6.0mm2 single cable ASL R/B/G    10000      16200      6200       1600     ROLL   1   2      
+121  CUT-SINGLE   Single cutouts                   100        800        700        1600     PCS    1   32     
+122  CUT-TWIN     Twin cutout (Indocasan)          300        1500       1200       1600     PCS    1   1      
+96   DP-63A       Double pole 63A                  390        580        190        1600     PCS    1   6      
+97   DP-DK        Double poles DK line             150        300        150        1600     PCS    1   18     
+98   DP-KP        Double poles K.P.                150        300        150        1600     PCS    1   24     
+119  DP-USA-PM    DP switch USA Powermax           350        600        250        1600     PCS    1   10     
+116  EXT-4WAY     Powerking 4-way ext.             180        300        120        1600     PCS    1   10     
+109  FIX-4FT      Fixture LED 4ft                  280        400        120        1600     PCS    1   32     
+110  FLOOD-200W   Floodlight 200W Vellmax          2400       3000       600        1600     PCS    1   2      
+100  FRIDGE-GUARD Fridge guard 13A tronic          940        1500       560        1600     PCS    1   3      
+124  GATE-LED     Gate lights (Straight) glass     850        1000       150        1600     PCS    1   4      
+118  MCB-20A      MCB Tronic 20A                   150        200        50         1600     PCS    1   12     
+113  PANEL-15W-WW Panel light 15W recess W/W       250        400        150        1600     PCS    1   10     
+112  PANEL-18W    Panel light 18W recess D/L Vell  330        500        170        1600     PCS    1   10     
+111  PANEL-6W     Panel light 6W recess D/L Vell   180        300        120        1600     PCS    1   10     
+115  SHOWER-HEAD  Showerhead Horizon               700        1100       400        1600     PCS    1   1      
+114  SHOWER-INST  Horizon instant showers          830        1200       370        1600     PCS    1   28     
+120  SHOWERHEAD-ENAB Enabrass showerheads             2250       2500       250        1600     PCS    1   2      
+1    SKU-001      Coffee 250g                      150        300        150        1500     PCS    0   0      
+2    SKU-002      Bread Loaf                       80         150        70         500      PCS    0   0      
+3    SKU-003      Sugar 1kg                        400        650        250        0        PCS    0   0      
+117  SOCKET-IND32 Industrial socket 32A 3-pin      350        500        150        1600     PCS    1   10     
+103  SOCKET-METAL Twin sockets metallic            490        700        210        1600     PCS    1   15     
+104  SOCKET-PM13A Twin sockets Powermax 13A        260        300        40         1600     PCS    1   50     
+88   TAPE-BIG     Insulation tapes (Black) big     50         120        70         0        PCS    1   47     
+89   TAPE-SMALL   Insulation tapes small B/R/W     50         60         10         1600     PCS    1   60     
+99   TUBE-4FT     Tubes LED 4ft glass tronic       167        200        33         1600     PCS    1   25     
+
+## Flagged rows
+margin <= 0: 0 rows
+cost > selling: 0 rows
+
+## Tax-rate distribution
+  tax_bps=0      rows=3
+  tax_bps=500    rows=1
+  tax_bps=1500   rows=1
+  tax_bps=1600   rows=48
+
+## Zero-rated rows (tax_bps = 0 or NULL)
+  BAT-AAA      cost=54       sell=70       qty=20   Eveready AAA
+  SKU-003      cost=400      sell=650      qty=0    Sugar 1kg
+  TAPE-BIG     cost=50       sell=120      qty=47   Insulation tapes (Black) big
+
+## _per_m SKUs (metered)
+No SKU literally uses a `_per_m` suffix. The metered rows use a `-M` suffix
+with unit_type=METER: CABLE-100-LOOSE-M, CABLE-15-TRONIC-M, CABLE-15TWE-M,
+CABLE-25-LOOSE-M, CABLE-25TWE-M. The roll rows: CABLE-15-ROLL, CABLE-25-ROLL
+(unit ROLL), plus CABLE-40 / CABLE-60-ASL (unit ROLL, no -ROLL suffix).
+
+## Rows with quantity > 0 (catalog of 50?) vs zero-qty extras
+products with qty>0: 50
+products with qty=0 / no balance row:
+  id=1 SKU-001      active=0 cost=150 sell=300  Coffee 250g
+  id=2 SKU-002      active=0 cost=80 sell=150  Bread Loaf
+  id=3 SKU-003      active=0 cost=400 sell=650  Sugar 1kg
+
+## Load-assertion cross-check (catalog-normalization: 50 products, qty x cost = 352,405)
+sum(qty x cost_cents) over balance rows = 413535   (join only)  /  413535 (left join)
+NOTE: current balances reflect post-sale stock movements, so this is NOT expected to still equal 352405.
+
+## Worked-example rows of interest
+  DP-63A     cost=390    sell=580    tax_bps=1600  qty=6    active=1  Double pole 63A
+  TAPE-BIG   cost=50     sell=120    tax_bps=0     qty=47   active=1  Insulation tapes (Black) big
+  BAT-AAA    cost=54     sell=70     tax_bps=0     qty=20   active=1  Eveready AAA
+  CABLE-40   cost=7500   sell=10500  tax_bps=1600  qty=1     4.0mm2 single cable Tronic R
+  CABLE-15TE cost=10555  sell=11500  tax_bps=1600  qty=8     1.5mm2 T&E cable Tronic
+  CABLE-25TE cost=16490  sell=18000  tax_bps=1600  qty=1     2.5mm2 T&E cable Tronic
+  CABLE-15-TRONIC-M cost=60     sell=130    tax_bps=1600  qty=22    1.5mm2 single Tronic cable
+  BULB-SW-B22 cost=74     sell=100    tax_bps=1600  qty=50    Bulb LED Tronic S/W B22
+  BULB-DL-E27 cost=74     sell=100    tax_bps=1600  qty=20    Bulb LED Tronic D/L E27
+  BULB-DL-7W-B22 cost=75     sell=120    tax_bps=1600  qty=30    Bulb LED Tronic D/L 7W B22
+  BULB-DL-12W-B22 cost=92     sell=150    tax_bps=1600  qty=20    Bulb LED Tronic D/L 12W B22
+  BULB-WW-12W-B22 cost=92     sell=150    tax_bps=1600  qty=10    Bulb LED Tronic W/W 12W B22
+  BULB-GU10  cost=143    sell=200    tax_bps=1600  qty=10    Bulb LED Tronic GU10
+  TUBE-4FT   cost=167    sell=200    tax_bps=1600  qty=25    Tubes LED 4ft glass tronic
+  FRIDGE-GUARD cost=940    sell=1500   tax_bps=1600  qty=3     Fridge guard 13A tronic
+  MCB-20A    cost=150    sell=200    tax_bps=1600  qty=12    MCB Tronic 20A
+
+## NULL / zero price sanity
+cost_price_cents IS NULL:      0
+selling_price_cents IS NULL:   0
+cost_price_cents = 0:          0
+selling_price_cents = 0:       0
+tax_rate_bps IS NULL:          0
+
+## Sales (production till activity) - unit price vs cost vs product row
+sale id=1 receipt=RCP-20261214095711-000001 created=2026-12-14T09:57:11Z subtotal=11500 discount=0 tax=1840 grand=13340 status=COMPLETED
+  item: sku=CABLE-15TE qty=1 unit_price=11500 unit_cost=10555 tax_bps=1600 disc=0 line_total=11500
+       product row: name=1.5mm2 T&E cable Tronic sell=11500 cost=10555 tax_bps=1600  -> unit_price vs sell: AGREE
+       tax arithmetic: line_total x bps/10000 on SELL = 1840 ; on COST = 1688
+
+sale id=2 receipt=RCP-20261215054321-000002 created=2026-12-15T05:43:21Z subtotal=38300 discount=0 tax=6128 grand=44428 status=COMPLETED
+  item: sku=CABLE-15TE qty=3 unit_price=11500 unit_cost=10555 tax_bps=1600 disc=0 line_total=34500
+       product row: name=1.5mm2 T&E cable Tronic sell=11500 cost=10555 tax_bps=1600  -> unit_price vs sell: AGREE
+       tax arithmetic: line_total x bps/10000 on SELL = 5520 ; on COST = 5066
+  item: sku=CABLE-15-ROLL qty=1 unit_price=3800 unit_cost=2500 tax_bps=1600 disc=0 line_total=3800
+       product row: name=1.5mm2 single cable (roll) sell=3800 cost=2500 tax_bps=1600  -> unit_price vs sell: AGREE
+       tax arithmetic: line_total x bps/10000 on SELL = 608 ; on COST = 400
+  tax total 6128 = 5520 + 608 (SELLING base). On cost it would be 5466.
