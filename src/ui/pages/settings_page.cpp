@@ -101,6 +101,8 @@ void draw_settings_page(App& app) {
         if (char* b = buf_of("shop_address"))    add_row(rows, "shop_address", "Shop address", b);
         if (char* b = buf_of("shop_phone"))      add_row(rows, "shop_phone", "Shop phone", b);
         if (char* b = buf_of("currency_label"))  add_row(rows, "currency_label", "Currency label", b);
+        if (char* b = buf_of("vat_number"))      add_row(rows, "vat_number", "VAT number", b);
+        if (char* b = buf_of("business_pin"))    add_row(rows, "business_pin", "Business PIN", b);
         // ---- Receipt ---------------------------------------------------------
         add_section(rows, "Receipt");
         for (const char* k : {"receipt_header", "receipt_footer",

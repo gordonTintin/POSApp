@@ -48,6 +48,12 @@ public:
     // Stage 20 Phase 3a: directory for a PDF copy of the receipt. "" = no PDF.
     // The shop's default remains the ESC/POS path; the PDF is opt-in.
     std::string receipt_pdf_path();
+    // Stage 26.5a: shop identity printed on the receipt header when set.
+    // "" = not printed. Display-only; never affects how money is stored.
+    std::string shop_address();
+    std::string shop_phone();
+    std::string vat_number();
+    std::string business_pin();
 
     // Splits on '\n' and trims each line; blank lines are dropped (an empty
     // header means no header, not a blank line).

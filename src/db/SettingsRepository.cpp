@@ -69,7 +69,7 @@ std::int64_t key_entity_id(const std::string& key) {
 const char* const kKnownKeys[] = {
     "shop_name", "shop_address", "shop_phone", "default_tax_bps", "currency_label",
     "receipt_header", "receipt_footer", "receipt_path", "printer_path",
-    "low_stock_threshold", "csv_export_path"};
+    "low_stock_threshold", "csv_export_path", "vat_number", "business_pin"};
 
 } // namespace
 

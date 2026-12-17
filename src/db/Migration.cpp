@@ -217,6 +217,9 @@ const std::vector<const char*> kV6Statements = {
     "INSERT OR IGNORE INTO app_settings (key, value) VALUES ('business_timezone', '')",
     // Stage 20 Phase 3a: PDF receipt directory. '' = no PDF (the default).
     "INSERT OR IGNORE INTO app_settings (key, value) VALUES ('receipt_pdf_path', '')",
+    // Stage 26.5a: VAT receipt identity fields. '' = not printed (the default).
+    "INSERT OR IGNORE INTO app_settings (key, value) VALUES ('vat_number', '')",
+    "INSERT OR IGNORE INTO app_settings (key, value) VALUES ('business_pin', '')",
 };
 
 // ---------------------------------------------------------------------------

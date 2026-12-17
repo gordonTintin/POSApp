@@ -76,4 +76,20 @@ std::string ShopSettings::receipt_pdf_path() {
     return trim(repo_.get_text("receipt_pdf_path", ""));
 }
 
+std::string ShopSettings::shop_address() {
+    return trim(repo_.get_text("shop_address", ""));
+}
+
+std::string ShopSettings::shop_phone() {
+    return trim(repo_.get_text("shop_phone", ""));
+}
+
+std::string ShopSettings::vat_number() {
+    return trim(repo_.get_text("vat_number", ""));
+}
+
+std::string ShopSettings::business_pin() {
+    return trim(repo_.get_text("business_pin", ""));
+}
+
 } // namespace pos::settings

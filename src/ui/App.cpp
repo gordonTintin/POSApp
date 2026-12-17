@@ -2987,6 +2987,16 @@ void App::apply_shop_settings(pos::hardware::Receipt& r) {
     r.header_lines   = shop.receipt_header_lines();
     r.footer_lines   = shop.receipt_footer_lines();
     r.currency_label = shop.currency_label();
+    // Stage 26.5a: print shop identity + VAT fields on the receipt header when
+    // set ("" = not printed). Display-only; never changes how money is stored.
+    const std::string addr  = shop.shop_address();
+    const std::string phone = shop.shop_phone();
+    const std::string vat   = shop.vat_number();
+    const std::string pin   = shop.business_pin();
+    if (!addr.empty())  r.header_lines.push_back(addr);
+    if (!phone.empty()) r.header_lines.push_back("Tel: " + phone);
+    if (!vat.empty())   r.header_lines.push_back("VAT No. " + vat);
+    if (!pin.empty())   r.header_lines.push_back("PIN " + pin);
 }
 
 void App::refresh_about() {
